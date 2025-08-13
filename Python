@@ -1,0 +1,63 @@
+# Elevar permissões para administrador (se necessário)
+if (-not ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole] "Administrator")) {
+    Write-Host "Reiniciando script como administrador..."
+    Start-Process powershell "-ExecutionPolicy Bypass -File `"$PSCommandPath`"" -Verb RunAs
+    exit
+}
+
+Write-Host "================================"
+Write-Host "Preparando ambiente VS Code + Python"
+Write-Host "================================`n"
+
+# --- Função para instalar com winget ---
+function Install-App {
+    param(
+        [string]$Id,
+        [string]$Name
+    )
+
+    $check = winget list --id $Id --source winget 2>$null
+    if ($check -match $Id) {
+        Write-Host "$Name já está instalado."
+    }
+    else {
+        Write-Host "Instalando $Name..."
+        winget install --id $Id --silent --accept-source-agreements --accept-package-agreements
+    }
+}
+
+# --- Instalar VS Code ---
+Install-App -Id "Microsoft.VisualStudioCode" -Name "Visual Studio Code"
+
+# --- Instalar Python ---
+Install-App -Id "Python.Python.3" -Name "Python"
+
+# --- Aguardar alguns segundos para garantir que o VS Code foi adicionado ao PATH
+Start-Sleep -Seconds 5
+
+# --- Instalar extensões do VS Code ---
+$extensions = @(
+    "ms-python.python",
+    "ms-python.vscode-pylance",
+    "ms-toolsai.jupyter",
+    "ms-toolsai.jupyter-keymap",
+    "ms-toolsai.jupyter-renderers",
+    "ms-toolsai.vscode-jupyter-cell-tags",
+    "ms-toolsai.vscode-jupyter-slideshow",
+    "KevinRose.vsc-python-indent"
+)
+
+Write-Host "Instalando extensões do VS Code..."
+foreach ($ext in $extensions) {
+    try {
+        code --install-extension $ext --force
+        Write-Host "✔ $ext instalado"
+    }
+    catch {
+        Write-Host "⚠ Falha ao instalar extensão: $ext"
+    }
+}
+
+Write-Host "`n================================"
+Write-Host " Ambiente pronto para Python no VS Code!"
+Write-Host "================================"
